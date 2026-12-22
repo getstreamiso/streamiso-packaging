@@ -1,0 +1,74 @@
+name: streamiso
+
+# Settings come from .env (copy .env.example). The values there are the defaults.
+
+services:
+  # Player: libVLC with disc menus and no window, streamed over WebRTC by the player itself
+  # (https://github.com/getstreamiso/streamiso-player)
+  player:
+    image: "ghcr.io/getstreamiso/streamiso-player:${STREAMISO_VERSION:-master}"
+    container_name: streamiso-player
+    restart: unless-stopped
+    ports:
+      - "${NEKO_PORT}:8080"
+      - "52000-52100:52000-52100/udp"
+    environment:
+      SERVER_IP: "${SERVER_IP:?set SERVER_IP in .env}" # the addresses the browsers reach the server at
+      RTC_PORTS: "52000-52100"
+      NEKO_PASSWORD: "${NEKO_PASSWORD}"
+      NEKO_ADMIN_PASSWORD: "${NEKO_ADMIN_PASSWORD}"
+      DVD_DEINTERLACE: "${DVD_DEINTERLACE}"
+      DVD_MENU_LANGUAGE: "${DVD_MENU_LANGUAGE}"
+      DVD_AUDIO_LANGUAGE: "${DVD_AUDIO_LANGUAGE}"
+      DVD_SUBTITLE_LANGUAGE: "${DVD_SUBTITLE_LANGUAGE}"
+
+      # Video: H.264 (x264). Bit rate is BLURAY_BITRATE when the picture is taller than 720 lines, STREAM_BITRATE
+      # otherwise. STREAM_KEYINT (frames between keyframes) and STREAM_H264_PROFILE are experiments; empty keeps
+      # 1 s and constrained baseline. The HLS for TVs without working WebRTC (webOS 3) carries the same H.264.
+      STREAM_RESOLUTION: "${STREAM_RESOLUTION}"
+      STREAM_FPS: "${STREAM_FPS}"
+      STREAM_BITRATE: "${STREAM_BITRATE}"
+      BLURAY_BITRATE: "${BLURAY_BITRATE}"
+      ENCODER_THREADS: "${ENCODER_THREADS:-4}"
+      STREAM_KEYINT: "${STREAM_KEYINT:-}"
+      STREAM_H264_PROFILE: "${STREAM_H264_PROFILE:-}"
+    volumes:
+      - "${DVD_DIR:-./empty}:/media/dvds:ro"
+      - "${CD_DIR:-./empty}:/media/cds:ro"
+      - "${BLURAY_DIR:-./empty}:/media/blurays:ro"
+      - "./state:/state:ro"
+      - "hls:/hls"
+      - "player-info:/info"
+
+  # Library, web UI and the API that drives the player (https://github.com/getstreamiso/streamiso)
+  catalog:
+    image: "ghcr.io/getstreamiso/streamiso:${STREAMISO_VERSION:-master}"
+    container_name: streamiso-catalog
+    restart: unless-stopped
+    ports:
+      - "${CATALOG_PORT}:8080"
+    environment:
+      NEKO_PORT: "${NEKO_PORT}"
+      NEKO_PUBLIC_URL: "${NEKO_PUBLIC_URL}"
+      NEKO_PASSWORD: "${NEKO_PASSWORD}"
+      NEKO_ADMIN_PASSWORD: "${NEKO_ADMIN_PASSWORD}"
+      API_KEY: "${API_KEY}"
+      ALLOWED_HOSTS: "${ALLOWED_HOSTS:-}"
+      STREAM_RESOLUTION: "${STREAM_RESOLUTION}"
+      BLURAY_RESOLUTION: "${BLURAY_RESOLUTION}"
+      DVD_MENU_LANGUAGE: "${DVD_MENU_LANGUAGE}"
+      TMDB_API_KEY: "${TMDB_API_KEY}"
+      TMDB_LANGUAGE: "${TMDB_LANGUAGE}"
+      MUSICBRAINZ_CONTACT: "${MUSICBRAINZ_CONTACT}"
+    volumes:
+      - "${DVD_DIR:-./empty}:/media/dvds:ro"
+      - "${CD_DIR:-./empty}:/media/cds:ro"
+      - "${BLURAY_DIR:-./empty}:/media/blurays:ro"
+      - "./data:/data"
+      - "./state:/state"
+      - "hls:/hls"
+      - "player-info:/info:ro"
+
+volumes:
+  hls:         # HLS segments: written by the player, served by the catalog
+  player-info: # Blu-ray track languages: written by the player, read by the catalog
