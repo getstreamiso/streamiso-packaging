@@ -5,8 +5,8 @@
 #   make env KEY=value  use value as the default of that setting (e.g. SERVER_IP=10.0.0.5)
 #
 # Defaults, from first to last choice: KEY=value given to make, the value already in .env,
-# a value detected on this machine (IP, Tailscale, free ports, CPU cores, locale,
-# time zone, media folders), the value in .env.example.
+# a value detected on this machine (IP, Tailscale, free ports, time zone, media folder),
+# the value in .env.example.
 # Needs a POSIX shell: Linux, macOS, WSL, or Git Bash on Windows.
 
 SHELL := /bin/sh
@@ -56,8 +56,6 @@ in_list() { case " $2 " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 
 # --- Helpers for the defaults --------------------------------------------------
 
-randpw() { LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom 2>/dev/null | head -c "${1:-20}"; }
-
 # Value of KEY in the current .env, quotes removed; fails if absent.
 prev() {
   [ -f "$OUT" ] && grep -Eq "^$1=" "$OUT" || return 1
@@ -101,24 +99,11 @@ free_port() {
   printf '%s' "$p"
 }
 
-cpus() { nproc 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 0; }
-
 timezone() {
   if [ -n "${TZ:-}" ]; then printf '%s' "${TZ#:}"
   elif [ -f /etc/timezone ]; then cat /etc/timezone
   else readlink /etc/localtime 2>/dev/null | sed 's|.*zoneinfo/||'
   fi
-}
-
-# Locale as xx_YY or xx, e.g. pt_BR; fails for C/POSIX.
-locale_id() {
-  l=${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}
-  if [ -z "$l" ] && [ $darwin = 1 ]; then l=$(defaults read -g AppleLocale 2>/dev/null || true); fi
-  l=${l%%.*}; l=${l%%@*}
-  case $l in
-    [a-z][a-z]_[A-Z][A-Z]|[a-z][a-z]) printf '%s' "$l" ;;
-    *) return 1 ;;
-  esac
 }
 
 # --- Detected defaults: detect_KEY prints the value; failing means "use .env.example" ---
@@ -143,60 +128,19 @@ detect_SERVER_IP() {
   [ -n "$ip" ] && printf '%s' "$ip"
 }
 
-detect_DVD_DIR() {
-  first_dir /srv/dvds /srv/dvd "$HOME/DVDs" "$HOME/Videos/DVDs" "$HOME/Movies/DVDs" /media/dvds /mnt/dvds || true
-}
-detect_CD_DIR() {
-  first_dir /srv/cds /srv/cd "$HOME/CDs" "$HOME/Music/CDs" /media/cds /mnt/cds || true
-}
-detect_BLURAY_DIR() {
-  first_dir /srv/blurays /srv/bluray "$HOME/Blu-ray" "$HOME/Videos/Blu-ray" "$HOME/Movies/Blu-ray" /media/blurays /mnt/blurays || true
+detect_MEDIA_DIR() {
+  first_dir /srv/media /srv/discs "$HOME/Media" "$HOME/Videos/StreamISO" "$HOME/Videos" "$HOME/Movies" /media /mnt/media || true
 }
 
-detect_NEKO_PASSWORD() { randpw 20; }
-detect_NEKO_ADMIN_PASSWORD() { randpw 24; }
+detect_TZ() { z=$(timezone) && [ -n "$z" ] && printf '%s' "$z"; }
 
 detect_CATALOG_PORT() { free_port 8080; }
-detect_NEKO_PORT() { free_port 8081 "$chosen_CATALOG_PORT"; }
-
-# NTSC (30) in the Americas and East Asia, PAL (25) elsewhere.
-detect_STREAM_FPS() {
-  case $(timezone) in
-    America/Argentina/*|America/Buenos_Aires|America/Montevideo|America/Asuncion) printf 25 ;;
-    America/*|US/*|Canada/*|Brazil/*|Mexico/*|Asia/Tokyo|Japan|Asia/Seoul|ROK|Asia/Taipei|Asia/Manila|Pacific/Guam) printf 30 ;;
-    ?*) printf 25 ;;
-    *) return 1 ;;
-  esac
-}
-
-# 1080p costs far more CPU than 720p (see .env.example).
-detect_BLURAY_RESOLUTION() {
-  n=$(cpus)
-  if [ "$n" -ge 8 ]; then printf 1920x1080
-  elif [ "$n" -ge 4 ]; then note "$n CPU threads here: 1280x720 for Blu-ray"; printf 1280x720
-  else note "$n CPU threads here: Blu-ray kept at STREAM_RESOLUTION"; printf ''
-  fi
-}
-
-# x264 gains little past 4 threads at these sizes; fewer on a smaller CPU.
-detect_ENCODER_THREADS() {
-  n=$(cpus)
-  [ "$n" -ge 1 ] 2>/dev/null || return 1
-  if [ "$n" -lt 4 ]; then note "$n CPU threads here: the encoder gets $n"; printf '%s' "$n"; else printf 4; fi
-}
-
-detect_DVD_MENU_LANGUAGE() { l=$(locale_id) && printf '%s' "${l%%_*}"; }
-
-detect_TMDB_LANGUAGE() {
-  l=$(locale_id) || return 1
-  case $l in *_*) printf '%s-%s' "${l%%_*}" "${l#*_}" ;; *) return 1 ;; esac
-}
+detect_PLAYER_PORT() { free_port 8081 "$chosen_CATALOG_PORT"; }
 
 # --- Checks --------------------------------------------------------------------
 
 bad() { printf '  %s%s%s\n' "$Y" "$*" "$R" >&2; return 1; }
 is_uint() { case $1 in ''|*[!0-9]*) return 1 ;; *) return 0 ;; esac; }
-is_size() { case $1 in [1-9]*x[1-9]*) is_uint "${1%%x*}" && is_uint "${1#*x}" ;; *) return 1 ;; esac; }
 
 valid() {
   key=$1; val=$2
@@ -205,33 +149,16 @@ valid() {
     SERVER_IP)
       [ -n "$val" ] || { bad "required"; return 1; }
       case $val in *[[:space:]]*) bad "no spaces; separate several IPs with commas"; return 1 ;; esac ;;
-    DVD_DIR|CD_DIR|BLURAY_DIR)
-      [ -z "$val" ] || [ -d "$val" ] || { bad "folder not found: $val (leave it empty if you don't use it)"; return 1; } ;;
-    NEKO_PASSWORD|NEKO_ADMIN_PASSWORD)
-      [ -n "$val" ] || { bad "required"; return 1; } ;;
-    CATALOG_PORT|NEKO_PORT)
+    MEDIA_DIR)
+      [ -n "$val" ] || { bad "required: the folder with your disc images"; return 1; }
+      [ -d "$val" ] || { bad "folder not found: $val"; return 1; } ;;
+    TZ)
+      case $val in ''|*[[:space:]]*) bad "a time zone such as America/Sao_Paulo, or UTC"; return 1 ;; esac ;;
+    CATALOG_PORT|PLAYER_PORT)
       is_uint "$val" && [ "$val" -ge 1 ] && [ "$val" -le 65535 ] || { bad "a port from 1 to 65535"; return 1; }
       [ "$key" = CATALOG_PORT ] || [ "$val" != "$chosen_CATALOG_PORT" ] || { bad "must differ from CATALOG_PORT"; return 1; } ;;
-    NEKO_PUBLIC_URL)
-      case $val in ''|http://?*|https://?*) ;; *) bad "empty or an http(s):// URL"; return 1 ;; esac ;;
-    STREAM_RESOLUTION)
-      is_size "$val" || { bad "WIDTHxHEIGHT, e.g. 1024x576"; return 1; } ;;
-    BLURAY_RESOLUTION)
-      [ -z "$val" ] || is_size "$val" || { bad "empty or WIDTHxHEIGHT, e.g. 1920x1080"; return 1; } ;;
-    STREAM_FPS)
-      is_uint "$val" && [ "$val" -ge 1 ] && [ "$val" -le 120 ] || { bad "frames per second, e.g. 25 or 30"; return 1; } ;;
-    *_BITRATE)
-      is_uint "$val" && [ "$val" -gt 0 ] || { bad "kbit/s, a whole number"; return 1; } ;;
-    ENCODER_THREADS)
-      is_uint "$val" && [ "$val" -ge 1 ] && [ "$val" -le 64 ] || { bad "a number of threads, e.g. 4"; return 1; } ;;
-    STREAM_KEYINT)
-      [ -z "$val" ] || { is_uint "$val" && [ "$val" -ge 1 ]; } || { bad "empty or frames between keyframes, e.g. 60"; return 1; } ;;
-    STREAM_H264_PROFILE)
-      case $val in ''|constrained-baseline|main|high) ;; *) bad "empty, constrained-baseline, main or high"; return 1 ;; esac ;;
-    DVD_DEINTERLACE)
-      case $val in yadif|yadif2x|blend|bob|off) ;; *) bad "yadif, yadif2x, blend, bob or off"; return 1 ;; esac ;;
-    DVD_*_LANGUAGE)
-      case $val in ''|[a-z][a-z]) ;; *) bad "two lowercase letters (pt, en, es...) or empty"; return 1 ;; esac ;;
+    STREAMISO_VERSION)
+      case $val in ''|master|latest|[0-9]*.[0-9]*.[0-9]*) ;; *) bad "empty, master, latest or a version such as 0.8.0"; return 1 ;; esac ;;
   esac
 }
 
@@ -287,15 +214,12 @@ while IFS= read -r line <&3 || [ -n "$line" ]; do
     def=$example
   fi
 
-  secret=0
-  case $key in NEKO_PASSWORD|NEKO_ADMIN_PASSWORD|API_KEY) secret=1 ;; esac
 
   while :; do
     ans=
     if [ $interactive = 1 ]; then
       hint=
       [ -n "$origin" ] && hint=" $D($origin)$R"
-      [ $secret = 1 ] && hint="$hint $D(\"random\" makes one)$R"
       printf '%s%s%s [%s]%s: ' "$B" "$key" "$R" "$def" "$hint"
       IFS= read -r ans || { echo; echo "Nothing saved." >&2; exit 1; }
       ans=$(printf '%s' "$ans" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
@@ -303,7 +227,6 @@ while IFS= read -r line <&3 || [ -n "$line" ]; do
     case $ans in
       '') val=$def ;;
       -) val= ;;
-      random) if [ $secret = 1 ]; then val=$(randpw 24); else val=$ans; fi ;;
       *) val=$ans ;;
     esac
     valid "$key" "$val" && break

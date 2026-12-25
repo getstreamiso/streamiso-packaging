@@ -1,10 +1,6 @@
-# Local configuration and secrets
+# Local configuration
 .env
 .env.bak
 
-# Runtime data (library edits, covers, TMDB cache, playback state)
+# The library: accounts, edits, covers, backups
 data/
-state/
-
-# Placeholder mount when only one of DVD_DIR / CD_DIR / BLURAY_DIR is set
-empty/

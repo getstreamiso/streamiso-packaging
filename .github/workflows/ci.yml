@@ -19,9 +19,14 @@ jobs:
 
       - name: make env writes a .env from the defaults
         run: |
-          make env YES=1 SERVER_IP=192.168.0.10,100.101.102.103
+          mkdir -p /tmp/media
+          make env YES=1 SERVER_IP=192.168.0.10,100.101.102.103 MEDIA_DIR=/tmp/media TZ=America/Sao_Paulo
           grep -qx 'SERVER_IP=192.168.0.10,100.101.102.103' .env
+          grep -qx 'MEDIA_DIR=/tmp/media' .env
+          grep -qx 'TZ=America/Sao_Paulo' .env
+          grep -qx 'CATALOG_PORT=8080' .env
           grep -qx '#STREAMISO_VERSION=' .env
+          ! grep -q NEKO .env
 
       - name: The compose file
         run: docker compose config -q
