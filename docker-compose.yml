@@ -1,74 +1,46 @@
 name: streamiso
 
-# Settings come from .env (copy .env.example). The values there are the defaults.
+# Settings come from .env (copy .env.example, or run make env). The rest is set in the app.
+
+x-discs: &discs "${MEDIA_DIR:?set MEDIA_DIR in .env}:/media:ro"
 
 services:
-  # Player: libVLC with disc menus and no window, streamed over WebRTC by the player itself
-  # (https://github.com/getstreamiso/streamiso-player)
+  # The player: libVLC with disc menus and no window, streamed over WebRTC and HLS
   player:
     image: "ghcr.io/getstreamiso/streamiso-player:${STREAMISO_VERSION:-master}"
     container_name: streamiso-player
     restart: unless-stopped
     ports:
-      - "${NEKO_PORT}:8080"
+      - "${PLAYER_PORT:-8081}:8080"
       - "52000-52100:52000-52100/udp"
     environment:
-      SERVER_IP: "${SERVER_IP:?set SERVER_IP in .env}" # the addresses the browsers reach the server at
-      RTC_PORTS: "52000-52100"
-      NEKO_PASSWORD: "${NEKO_PASSWORD}"
-      NEKO_ADMIN_PASSWORD: "${NEKO_ADMIN_PASSWORD}"
-      DVD_DEINTERLACE: "${DVD_DEINTERLACE}"
-      DVD_MENU_LANGUAGE: "${DVD_MENU_LANGUAGE}"
-      DVD_AUDIO_LANGUAGE: "${DVD_AUDIO_LANGUAGE}"
-      DVD_SUBTITLE_LANGUAGE: "${DVD_SUBTITLE_LANGUAGE}"
-
-      # Video: H.264 (x264). Bit rate is BLURAY_BITRATE when the picture is taller than 720 lines, STREAM_BITRATE
-      # otherwise. STREAM_KEYINT (frames between keyframes) and STREAM_H264_PROFILE are experiments; empty keeps
-      # 1 s and constrained baseline. The HLS for TVs without working WebRTC (webOS 3) carries the same H.264.
-      STREAM_RESOLUTION: "${STREAM_RESOLUTION}"
-      STREAM_FPS: "${STREAM_FPS}"
-      STREAM_BITRATE: "${STREAM_BITRATE}"
-      BLURAY_BITRATE: "${BLURAY_BITRATE}"
-      ENCODER_THREADS: "${ENCODER_THREADS:-4}"
-      STREAM_KEYINT: "${STREAM_KEYINT:-}"
-      STREAM_H264_PROFILE: "${STREAM_H264_PROFILE:-}"
+      SERVER_IP: "${SERVER_IP:?set SERVER_IP in .env}" # the addresses browsers and TVs reach the server at
     volumes:
-      - "${DVD_DIR:-./empty}:/media/dvds:ro"
-      - "${CD_DIR:-./empty}:/media/cds:ro"
-      - "${BLURAY_DIR:-./empty}:/media/blurays:ro"
-      - "./state:/state:ro"
+      - *discs
+      - "state:/state:ro"
       - "hls:/hls"
       - "player-info:/info"
 
-  # Library, web UI and the API that drives the player (https://github.com/getstreamiso/streamiso)
+  # The library, the web page and the API that drives the player (https://github.com/getstreamiso/streamiso)
   catalog:
     image: "ghcr.io/getstreamiso/streamiso:${STREAMISO_VERSION:-master}"
     container_name: streamiso-catalog
     restart: unless-stopped
     ports:
-      - "${CATALOG_PORT}:8080"
+      - "${CATALOG_PORT:-8080}:8080"
+      - "7360:7360/udp" # apps find the server on the network by asking this port
     environment:
-      NEKO_PORT: "${NEKO_PORT}"
-      NEKO_PUBLIC_URL: "${NEKO_PUBLIC_URL}"
-      NEKO_PASSWORD: "${NEKO_PASSWORD}"
-      NEKO_ADMIN_PASSWORD: "${NEKO_ADMIN_PASSWORD}"
-      API_KEY: "${API_KEY}"
-      ALLOWED_HOSTS: "${ALLOWED_HOSTS:-}"
-      STREAM_RESOLUTION: "${STREAM_RESOLUTION}"
-      BLURAY_RESOLUTION: "${BLURAY_RESOLUTION}"
-      DVD_MENU_LANGUAGE: "${DVD_MENU_LANGUAGE}"
-      TMDB_API_KEY: "${TMDB_API_KEY}"
-      TMDB_LANGUAGE: "${TMDB_LANGUAGE}"
-      MUSICBRAINZ_CONTACT: "${MUSICBRAINZ_CONTACT}"
+      TZ: "${TZ:-UTC}"
+      PLAYER_PORT: "${PLAYER_PORT:-8081}" # where browsers reach the player
+      PUBLIC_PORT: "${CATALOG_PORT:-8080}" # the port the apps are told, when they find the server
     volumes:
-      - "${DVD_DIR:-./empty}:/media/dvds:ro"
-      - "${CD_DIR:-./empty}:/media/cds:ro"
-      - "${BLURAY_DIR:-./empty}:/media/blurays:ro"
+      - *discs
       - "./data:/data"
-      - "./state:/state"
+      - "state:/state"
       - "hls:/hls"
       - "player-info:/info:ro"
 
 volumes:
-  hls:         # HLS segments: written by the player, served by the catalog
-  player-info: # Blu-ray track languages: written by the player, read by the catalog
+  state:       # the disc to open, menu commands and the video settings: written by the catalog, read by the player
+  hls:         # plain video (HLS) segments: written by the player, served by the catalog
+  player-info: # the player's passwords and Blu-ray track languages: written by the player, read by the catalog
