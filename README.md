@@ -23,7 +23,7 @@ Without `make` (it needs a POSIX shell: Linux, macOS, WSL or Git Bash), copy `.e
 line, and set at least `SERVER_IP` and `MEDIA_DIR`.
 
 Then open `http://SERVER_IP:8080`. The first time, a short setup makes the administrator's account and the
-libraries (the folders inside `MEDIA_DIR`, and of which kind); the rest (TMDB, video quality, how many discs at once,
+libraries (the folders inside `MEDIA_DIR`, and of which kind); the rest (TMDB, video quality, how many sessions,
 DVD languages, other
 users, scheduled tasks) is in the app, under Account. StreamISO's README covers
 [Windows](https://github.com/getstreamiso/streamiso#running-on-windows), the
