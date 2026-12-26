@@ -37,6 +37,7 @@ users, scheduled tasks) is in the app, under Account. StreamISO's README covers
 | `MEDIA_DIR` | The folder with the disc images, seen read-only at `/media` |
 | `TZ` | The time zone of the scheduled tasks' times of day (e.g. `America/Sao_Paulo`) |
 | `CATALOG_PORT`, `PLAYER_PORT` | The library's port (8080) and the player's (8081). UDP 52000-52100 (video) and 7360 (apps finding the server) are fixed |
+| `PLAYER_SESSIONS` | How many discs may play at once (2), each with its own player and encoder, sharing the CPU |
 | `STREAMISO_VERSION` | The image tag: a version (`0.8.0`), `latest` (the newest version) or `master` (the newest build, the default) |
 
 ## Update
