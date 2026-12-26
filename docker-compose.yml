@@ -15,7 +15,6 @@ services:
       - "52000-52100:52000-52100/udp"
     environment:
       SERVER_IP: "${SERVER_IP:?set SERVER_IP in .env}" # the addresses browsers and TVs reach the server at
-      PLAYER_SESSIONS: "${PLAYER_SESSIONS:-2}" # how many discs may play at once
     volumes:
       - *discs
       - "state:/state:ro"
@@ -34,7 +33,6 @@ services:
       TZ: "${TZ:-UTC}"
       PLAYER_PORT: "${PLAYER_PORT:-8081}" # where browsers reach the player
       PUBLIC_PORT: "${CATALOG_PORT:-8080}" # the port the apps are told, when they find the server
-      PLAYER_SESSIONS: "${PLAYER_SESSIONS:-2}"
     volumes:
       - *discs
       - "./data:/data"
