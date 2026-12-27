@@ -26,6 +26,7 @@ jobs:
           grep -qx 'TZ=America/Sao_Paulo' .env
           grep -qx 'CATALOG_PORT=8080' .env
           grep -qx '#STREAMISO_VERSION=' .env
+          grep -qx '#COMPOSE_PROFILES=' .env
           ! grep -q NEKO .env
 
       - name: The compose file
@@ -36,3 +37,9 @@ jobs:
           docker compose config --images | tee images
           grep -qx 'ghcr.io/getstreamiso/streamiso:master' images
           grep -qx 'ghcr.io/getstreamiso/streamiso-player:master' images
+
+      - name: The dlna service runs only with its profile
+        run: |
+          ! docker compose config --services | grep -qx dlna
+          COMPOSE_PROFILES=dlna docker compose config --services | grep -qx dlna
+          COMPOSE_PROFILES=dlna docker compose config | grep -q 'network_mode: host'

@@ -40,6 +40,21 @@ services:
       - "hls:/hls"
       - "player-info:/info:ro"
 
+  # DLNA, optional and on Linux only: TVs find the server in their own player. It answers their searches on the
+  # host's network (Docker's own network does not get them); turn it on with COMPOSE_PROFILES=dlna in .env, and
+  # choose the account it browses as in the app (Account > Settings > Access).
+  dlna:
+    image: "ghcr.io/getstreamiso/streamiso:${STREAMISO_VERSION:-master}"
+    container_name: streamiso-dlna
+    profiles: ["dlna"]
+    restart: unless-stopped
+    network_mode: host
+    command: ["/app/catalog", "ssdp"]
+    environment:
+      SERVER_IP: "${SERVER_IP:?set SERVER_IP in .env}" # the address the TVs are told
+      PUBLIC_PORT: "${CATALOG_PORT:-8080}"
+      CATALOG_URL: "http://127.0.0.1:${CATALOG_PORT:-8080}"
+
 volumes:
   state:       # each session's disc to open and menu commands, and the video settings: written by the catalog, read by the player
   hls:         # plain video (HLS) segments: written by the player, served by the catalog
