@@ -38,6 +38,7 @@ users, scheduled tasks) is in the app, under Account. StreamISO's README covers
 | `MEDIA_DIR` | The folder with the disc images, seen read-only at `/media` |
 | `TZ` | The time zone of the scheduled tasks' times of day (e.g. `America/Sao_Paulo`) |
 | `CATALOG_PORT`, `PLAYER_PORT` | The library's port (8080) and the player's (8081). UDP 52000-52100 (video) and 7360 (apps finding the server) are fixed |
+| `COMPOSE_PROFILES` | `dlna` also runs the `dlna` service: TVs find the server in their own player (Linux only, see [DLNA](https://github.com/getstreamiso/streamiso#dlna)) |
 | `STREAMISO_VERSION` | The image tag: a version (`0.8.0`), `latest` (the newest version) or `master` (the newest build, the default) |
 
 ## Update
@@ -52,7 +53,7 @@ docker compose pull && docker compose up -d
 
 | File | What it is |
 |---|---|
-| `docker-compose.yml` | The two services, their ports and volumes |
+| `docker-compose.yml` | The services, their ports and volumes (`dlna` only with its profile) |
 | `.env.example` | Every setting with its default |
 | `Makefile` | `make env`: writes `.env` with defaults detected on this machine (IP, Tailscale, free ports, time zone, media folder) |
 

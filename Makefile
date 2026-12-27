@@ -159,6 +159,8 @@ valid() {
       [ "$key" = CATALOG_PORT ] || [ "$val" != "$chosen_CATALOG_PORT" ] || { bad "must differ from CATALOG_PORT"; return 1; } ;;
     STREAMISO_VERSION)
       case $val in ''|master|latest|[0-9]*.[0-9]*.[0-9]*) ;; *) bad "empty, master, latest or a version such as 0.8.0"; return 1 ;; esac ;;
+    COMPOSE_PROFILES)
+      case $val in ''|dlna) ;; *) bad "empty, or dlna"; return 1 ;; esac ;;
   esac
 }
 
