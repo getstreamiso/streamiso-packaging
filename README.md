@@ -41,6 +41,12 @@ users, scheduled tasks) is in the app, under Account. StreamISO's README covers
 | `COMPOSE_PROFILES` | `dlna` also runs the `dlna` service: TVs find the server in their own player (Linux only, see [DLNA](https://github.com/getstreamiso/streamiso#dlna)) |
 | `STREAMISO_VERSION` | The image tag: a version (`0.8.0`), `latest` (the newest version) or `master` (the newest build, the default) |
 
+## Graphics chip
+
+On a Linux server with an Intel graphics chip, the player encodes the video on it, with far less CPU. The compose file
+already hands it over, and a server without one works the same on the CPU. An installation from before this gets it with
+the update below. StreamISO's README says [what it needs and how to check it](https://github.com/getstreamiso/streamiso#graphics-chip).
+
 ## Update
 
 ```sh
