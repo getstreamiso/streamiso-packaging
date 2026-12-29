@@ -55,6 +55,9 @@ make env                     # adds any new setting; the current values stay the
 docker compose pull && docker compose up -d
 ```
 
+To choose when a new version comes in, set `STREAMISO_VERSION` to one (`0.8.1`) instead of `master`. To go back, set the
+one from before and update again; if the database says it is newer, restore the backup made before (Account > Backups).
+
 ## Files
 
 | File | What it is |
