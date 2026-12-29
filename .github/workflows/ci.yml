@@ -43,3 +43,11 @@ jobs:
           ! docker compose config --services | grep -qx dlna
           COMPOSE_PROFILES=dlna docker compose config --services | grep -qx dlna
           COMPOSE_PROFILES=dlna docker compose config | grep -q 'network_mode: host'
+
+      - name: StreamISO starts with it
+        run: |
+          docker compose up -d --quiet-pull --wait --wait-timeout 120
+          curl -sf http://localhost:8080/healthz
+          for i in $(seq 1 30); do docker compose logs player | grep -q 'web on port' && break; sleep 1; done
+          docker compose logs player | grep -q 'web on port' || { docker compose logs; exit 1; }
+          docker compose down -v
