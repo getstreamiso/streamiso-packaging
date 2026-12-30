@@ -35,8 +35,8 @@ jobs:
       - name: The images it names
         run: |
           docker compose config --images | tee images
-          grep -qx 'ghcr.io/getstreamiso/streamiso:master' images
-          grep -qx 'ghcr.io/getstreamiso/streamiso-player:master' images
+          grep -qx 'ghcr.io/getstreamiso/streamiso:latest' images
+          grep -qx 'ghcr.io/getstreamiso/streamiso-player:latest' images
 
       - name: The dlna service runs only with its profile
         run: |

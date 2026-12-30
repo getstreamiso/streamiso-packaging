@@ -25,7 +25,7 @@ services:
     read_only: true
     tmpfs: ["/tmp:size=512m"]
     pids_limit: 2000
-    image: "ghcr.io/getstreamiso/streamiso-player:${STREAMISO_VERSION:-master}"
+    image: "ghcr.io/getstreamiso/streamiso-player:${STREAMISO_VERSION:-latest}"
     container_name: streamiso-player
     restart: unless-stopped
     ports:
@@ -47,7 +47,7 @@ services:
   # The library, the web page and the API that drives the player (https://github.com/getstreamiso/streamiso)
   catalog:
     <<: *limits
-    image: "ghcr.io/getstreamiso/streamiso:${STREAMISO_VERSION:-master}"
+    image: "ghcr.io/getstreamiso/streamiso:${STREAMISO_VERSION:-latest}"
     container_name: streamiso-catalog
     restart: unless-stopped
     ports:
@@ -74,7 +74,7 @@ services:
   # choose the account it browses as in the app (Account > Settings > Access).
   dlna:
     <<: *limits
-    image: "ghcr.io/getstreamiso/streamiso:${STREAMISO_VERSION:-master}"
+    image: "ghcr.io/getstreamiso/streamiso:${STREAMISO_VERSION:-latest}"
     container_name: streamiso-dlna
     profiles: ["dlna"]
     restart: unless-stopped
