@@ -50,4 +50,16 @@ jobs:
           curl -sf http://localhost:8080/healthz
           for i in $(seq 1 30); do docker compose logs player | grep -q 'web on port' && break; sleep 1; done
           docker compose logs player | grep -q 'web on port' || { docker compose logs; exit 1; }
+
+      # The player's folders change owner between versions: each one must be able to start after the other
+      - name: Going back to the version before, and forward again
+        run: |
+          for version in 0.9.1 master; do
+            STREAMISO_VERSION=$version docker compose up -d --quiet-pull --wait --wait-timeout 120
+            sleep 8
+            docker inspect streamiso-player --format '{{.State.Running}} {{.RestartCount}}' | tee state
+            grep -qx 'true 0' state || { docker compose logs player; exit 1; }
+          done
+          docker top streamiso-player -o uid | tail -n +2 | sort -u | tee users
+          ! grep -qx 0 users || exit 1
           docker compose down -v
