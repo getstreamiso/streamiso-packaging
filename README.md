@@ -47,7 +47,7 @@ users, scheduled tasks) is in the app, under Account. StreamISO's README covers
 | `TZ` | The time zone of the scheduled tasks' times of day (e.g. `America/Sao_Paulo`) |
 | `CATALOG_PORT`, `PLAYER_PORT` | The library's port (8080) and the player's (8081). UDP 52000-52100 (video) and 7360 (apps finding the server) are fixed |
 | `COMPOSE_PROFILES` | `dlna` also runs the `dlna` service: TVs find the server in their own player (Linux only, see [DLNA](https://github.com/getstreamiso/streamiso#dlna)) |
-| `STREAMISO_VERSION` | The image tag: a version (`0.8.0`), `latest` (the newest version) or `master` (the newest build, the default) |
+| `STREAMISO_VERSION` | The image tag: a version (`0.8.0`), `latest` (the newest version, the default) or `master` (the newest build, before it is released) |
 
 ## Graphics chip
 
@@ -66,7 +66,7 @@ docker compose pull && docker compose up -d
 Installed without `git`? Run the `curl` line above again in the same folder instead of `git pull`: `.env` and `data/`
 stay as they are.
 
-To choose when a new version comes in, set `STREAMISO_VERSION` to one (`0.8.1`) instead of `master`. To go back, set the
+To choose when a new version comes in, set `STREAMISO_VERSION` to one (`0.8.1`) instead of `latest`. To go back, set the
 one from before and update again; if the database says it is newer, restore the backup made before (Account > Backups).
 
 ## Files
