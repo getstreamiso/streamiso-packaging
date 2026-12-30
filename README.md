@@ -1,12 +1,13 @@
 # streamiso-packaging
 
 Install [StreamISO](https://github.com/getstreamiso/streamiso) with Docker Compose. The compose file runs the
-official images, which StreamISO's CI publishes; nothing is built or installed on the machine besides Docker.
+official images, which StreamISO's CI publishes: **StreamISO's source code is not needed**, and nothing is built or
+installed on the machine besides Docker.
 
 | Service | Image | Source |
 |---|---|---|
 | `catalog` | `ghcr.io/getstreamiso/streamiso` | [streamiso](https://github.com/getstreamiso/streamiso) (the library, the web page and the API) |
-| `player` | `ghcr.io/getstreamiso/streamiso-player` | [streamiso/player](https://github.com/getstreamiso/streamiso/tree/master/player) (libVLC, streamed over WebRTC and HLS) |
+| `player` | `ghcr.io/getstreamiso/streamiso-player` | [streamiso-player](https://github.com/getstreamiso/streamiso-player) (libVLC, streamed over WebRTC and HLS) |
 
 ## Install
 
@@ -21,6 +22,13 @@ docker compose pull && docker compose up -d
 
 Without `make` (it needs a POSIX shell: Linux, macOS, WSL or Git Bash), copy `.env.example` to `.env`, keep every
 line, and set at least `SERVER_IP` and `MEDIA_DIR`.
+
+Without `git`, download these files instead of cloning them:
+
+```sh
+mkdir streamiso && cd streamiso
+curl -fsSL https://github.com/getstreamiso/streamiso-packaging/archive/refs/heads/master.tar.gz | tar xz --strip-components=1
+```
 
 Then open `http://SERVER_IP:8080`. The first time, a short setup makes the administrator's account and the
 libraries (the folders inside `MEDIA_DIR`, and of which kind); the rest (TMDB, video quality, how many sessions,
@@ -54,6 +62,9 @@ git pull
 make env                     # adds any new setting; the current values stay the defaults
 docker compose pull && docker compose up -d
 ```
+
+Installed without `git`? Run the `curl` line above again in the same folder instead of `git pull`: `.env` and `data/`
+stay as they are.
 
 To choose when a new version comes in, set `STREAMISO_VERSION` to one (`0.8.1`) instead of `master`. To go back, set the
 one from before and update again; if the database says it is newer, restore the backup made before (Account > Backups).
